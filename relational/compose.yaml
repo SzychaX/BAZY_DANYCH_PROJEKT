@@ -1,0 +1,46 @@
+name: football-relational
+
+x-connection: &connection
+  ConnectionStrings__Football: Host=db;Port=5432;Database=football_relational;Username=football;Password=${RELATIONAL_DB_PASSWORD:-football}
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: football
+      POSTGRES_PASSWORD: ${RELATIONAL_DB_PASSWORD:-football}
+      POSTGRES_DB: football_relational
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U football -d football_relational"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Stosuje migracje i ładuje dane przykładowe do pustej bazy, po czym kończy pracę.
+  migrator:
+    build: .
+    command: ["migrate", "--seed"]
+    environment:
+      <<: *connection
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: .
+    environment:
+      <<: *connection
+      ReverseProxy__TrustForwardedHeaders: "true"
+    ports:
+      - "127.0.0.1:8001:8080"
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
