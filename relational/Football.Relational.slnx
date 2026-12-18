@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Football.Relational.Api/Football.Relational.Api.csproj" />
+    <Project Path="src/Football.Relational.Domain/Football.Relational.Domain.csproj" />
+    <Project Path="src/Football.Relational.Infrastructure/Football.Relational.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Football.Relational.IntegrationTests/Football.Relational.IntegrationTests.csproj" />
+    <Project Path="tests/Football.Relational.UnitTests/Football.Relational.UnitTests.csproj" />
+  </Folder>
+</Solution>
