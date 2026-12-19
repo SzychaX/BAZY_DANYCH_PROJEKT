@@ -1,11 +1,14 @@
 using MongoDB.Bson;
 
+namespace Football.Mongo.Infrastructure.Mongo;
+
 internal static class FootballSchema
 {
     private static BsonDocument Type(string name) => new("bsonType", name);
     private static BsonDocument Integer(int min) => Type("int").Add("minimum", min);
     private static BsonDocument Choice(params string[] values) => Type("string").Add("enum", new BsonArray(values));
     private static BsonDocument List(BsonDocument item) => Type("array").Add("items", item);
+    private static BsonDocument Nullable(string name) => new("bsonType", new BsonArray { name, "null" });
     private static BsonDocument Time() => Object(("minute", Integer(0)), ("added", Integer(0)));
 
     private static BsonDocument Object(params (string Name, BsonDocument Rule)[] fields)
@@ -60,18 +63,22 @@ internal static class FootballSchema
         schemas["leagues"].AsBsonDocument.Add("$expr", new BsonDocument("$and", checks));
 
         Collection("stadiums", ("name", text), ("city", text),
-            ("capacity", Integer(1)), ("id_country", id));
+            ("capacity", new BsonDocument("bsonType", new BsonArray { "int", "null" }).Add("minimum", 1)), ("id_country", id));
         Collection("teams", ("name", text), ("city", text), ("founded_year", Integer(1800)),
-            ("id_country", id), ("id_home_stadion", id));
+            ("id_country", id), ("id_home_stadion", new BsonDocument("bsonType", new BsonArray { "objectId", "null" })));
         Collection("players", ("name", text), ("lastname", text), ("dateofbirth", date),
             ("id_country", id),
             ("contracts", History(("id_team", id), ("id_position", code),
-                ("date_from", date), ("date_to", end), ("number", Integer(1)),
-                ("salary", Type("decimal").Add("minimum", 0)))),
+                ("date_from", date), ("date_to", end), ("number", Nullable("int").Add("minimum", 1)),
+                ("salary", Nullable("decimal").Add("minimum", 0)))),
             ("transfers", History(("id_team_from", id), ("id_team_to", id),
-                ("transfer_date", date), ("amount", Type("decimal").Add("minimum", 0)))),
+                ("transfer_date", date), ("amount", Nullable("decimal").Add("minimum", 0)))),
             ("injuries", History(("id_injury_type", code), ("date_from", date),
                 ("date_to", end), ("description", text))));
+        // Existing records without a currency remain readable until migrated.
+        var playerProperties = schemas["players"]["$jsonSchema"]["properties"].AsBsonDocument;
+        foreach (var field in new[] { "contracts", "transfers" })
+            playerProperties[field]["items"]["properties"].AsBsonDocument.Add("currency", Nullable("string"));
         Collection("coaches", ("name", text), ("lastname", text), ("dateofbirth", date),
             ("id_country", id), ("teams", History(("id_team", id), ("date_from", date),
                 ("date_to", end), ("role", text))));
@@ -88,6 +95,9 @@ internal static class FootballSchema
                 ("id_team", id), ("id_player", id),
                 ("id_assist", new BsonDocument("bsonType", new BsonArray { "objectId", "null" })),
                 ("period", Integer(1)), ("time", Time()), ("description", text))));
+        var matchProperties = schemas["matches"]["$jsonSchema"]["properties"].AsBsonDocument;
+        foreach (var field in new[] { "substitutions", "incident" })
+            matchProperties[field]["items"]["properties"].AsBsonDocument.Add("sequence", Integer(1));
         schemas["matches"].AsBsonDocument.Add("$expr",
             new BsonDocument("$ne", new BsonArray { "$id_host", "$id_guest" }));
         return schemas;

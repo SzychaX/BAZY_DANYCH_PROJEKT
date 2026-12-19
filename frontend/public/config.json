@@ -2,7 +2,7 @@
   "databases": [
     { "key": "object-relational", "label": "Relacyjno-obiektowa", "mode": "mock", "directUrl": "http://localhost:8000" },
     { "key": "relational", "label": "Relacyjna", "mode": "gateway", "directUrl": "http://localhost:8001" },
-    { "key": "mongodb", "label": "MongoDB", "mode": "mock", "directUrl": "http://localhost:8002" }
+    { "key": "mongodb", "label": "MongoDB", "mode": "gateway", "directUrl": "http://localhost:8002" }
   ],
   "defaultDatabase": "relational"
 }

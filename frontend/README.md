@@ -37,8 +37,8 @@ Każda baza ma jeden z trybów:
 - `direct` – zapytania idą bezpośrednio na `{directUrl}/api/v1/...`. Backend musi wtedy zezwalać na CORS.
 - `mock` – dane testowe w przeglądarce (MSW). Ten tryb służy bazom, których serwis nie realizuje jeszcze kontraktu v1.
 
-Obecnie baza relacyjna działa w trybie `gateway`, a dwie pozostałe w trybie `mock`.
-Gdy ich serwisy zaczną realizować v1, wystarczy zmienić `mode` na `gateway`.
+Obecnie bazy relacyjna i MongoDB działają w trybie `gateway`, a relacyjno-obiektowa w trybie `mock`.
+Przed wybraniem MongoDB uruchom kontener bazy oraz backend zgodnie z [instrukcją MongoDB](../nosql/README.md). Gdy serwis relacyjno-obiektowy zacznie realizować v1, jego tryb można zmienić na `gateway`.
 
 Przełącznik baz sprawdza `GET /api/v1/info` co 30 sekund i pokazuje stan każdej bazy:
 - online,
@@ -52,10 +52,31 @@ Przełącznik baz sprawdza `GET /api/v1/info` co 30 sekund i pokazuje stan każd
 | `npm run typecheck` | kontrola typów |
 | `npm run lint` | ESLint |
 | `npm test` | testy jednostkowe i komponentów (Vitest + MSW) |
-| `npm run e2e` | testy w przeglądarce (Playwright); wszystkie bazy działają w trybie mock, backend nie jest potrzebny |
+| `npm run e2e` | testy w przeglądarce (Playwright); standardowe scenariusze używają mocków, test integracji z MongoDB jest domyślnie pomijany |
 | `npm run build` | build produkcyjny w `dist/` |
 
 Przed pierwszym `npm run e2e` trzeba pobrać przeglądarkę: `npx playwright install chromium`.
+
+### Test integracji frontendu z MongoDB
+
+Test `e2e/mongodb-integration.spec.ts` zapisuje i usuwa rekord. Uruchamiaj go wyłącznie na wydzielonej bazie testowej. Najpierw uruchom MongoDB, a następnie w pierwszym terminalu PowerShell w katalogu głównym repozytorium wykonaj
+
+```powershell
+$env:MONGODB_DATABASE = 'football_mongo_frontend_tests'
+dotnet run --project nosql -- --init
+dotnet run --project nosql -- --urls http://127.0.0.1:5188
+```
+
+W drugim terminalu uruchom test
+
+```powershell
+cd frontend
+$env:MONGODB_E2E = '1'
+$env:BACKEND_MONGODB_URL = 'http://127.0.0.1:5188'
+npx playwright test e2e/mongodb-integration.spec.ts
+```
+
+Test ustawia pozostałe bazy w trybie mock, sprawdza zapis w MongoDB i usuwa utworzony rekord. Jeżeli test zostanie przerwany przed otrzymaniem odpowiedzi z identyfikatorem, rekord może pozostać w bazie testowej.
 
 ## Struktura `src/`
 
