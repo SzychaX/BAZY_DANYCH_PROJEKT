@@ -3,8 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 5174;
 
 /**
- * Testy end-to-end w prawdziwej przeglądarce. Każdy test podmienia /config.json na wersję,
- * w której wszystkie bazy działają w trybie mock, więc backendy nie muszą być uruchomione.
+ * Testy end-to-end w przeglądarce. Standardowe scenariusze używają mocków.
+ * Test integracji z MongoDB uruchamia się osobno na wydzielonej bazie testowej.
  */
 export default defineConfig({
   testDir: './e2e',
